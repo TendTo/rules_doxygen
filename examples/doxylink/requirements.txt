@@ -9,7 +9,7 @@ Jinja2==3.1.6
 MarkupSafe==3.0.4
 packaging==26.4
 Pygments==2.21.0
-pyparsing==3.3.3
+pyparsing==3.3.4
 python-dateutil==4.0.0
 requests==2.34.2
 roman-numerals-py==4.1.0
