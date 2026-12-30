@@ -381,6 +381,7 @@ def doxygen(
         subgrouping = None,
         inline_grouped_classes = None,
         inline_simple_structs = None,
+        tagless_namestyle = None,
         typedef_hides_struct = None,
         lookup_cache_size = None,
         num_proc_threads = None,
@@ -476,6 +477,8 @@ def doxygen(
         clang_database_path = None,
         alphabetical_index = None,
         ignore_prefix = None,
+        compiler_explorer = None,
+        compiler_explorer_path = None,
         generate_html = None,
         html_output = None,
         html_file_extension = None,
@@ -633,6 +636,8 @@ def doxygen(
         dia_path = None,
         diafile_dirs = None,
         plantuml_jar_path = None,
+        plantuml_java_path = None,
+        plantuml_tool = None,
         plantuml_cfg_file = None,
         plantuml_include_path = None,
         plantumlfile_dirs = None,
@@ -913,6 +918,7 @@ def doxygen(
         subgrouping: Set the `subgrouping` tag to `True` to allow class member groups of the same type (for instance a group of public functions) to be put as a subgroup of that type (e.g. under the Public Functions section).
         inline_grouped_classes: When the `inline_grouped_classes` tag is set to `True`, classes, structs and unions are shown inside the group in which they are included (e.g. using \\ingroup) instead of on a separate page (for HTML and Man pages) or section (for LaTeX and RTF).
         inline_simple_structs: When the `inline_simple_structs` tag is set to `True`, structs, classes, and unions with only public data fields or simple typedef fields will be shown inline in the documentation of the scope in which they are defined (i.e. file, namespace, or group documentation), provided this scope is documented.
+        tagless_namestyle: Determines how tag-less (anonymous) structs and unions used as members are named in the documentation and the XML output.
         typedef_hides_struct: When `typedef_hides_struct` tag is enabled, a typedef of a struct, union, or enum is documented as struct, union, or enum with the name of the typedef.
         lookup_cache_size: The size of the symbol lookup cache can be set using `lookup_cache_size`.
         num_proc_threads: The `num_proc_threads` specifies the number of threads Doxygen is allowed to use during processing.
@@ -1008,6 +1014,8 @@ def doxygen(
         clang_database_path: If clang assisted parsing is enabled you can provide the clang parser with the path to the directory containing a file called compile_commands.json.
         alphabetical_index: If the `alphabetical_index` tag is set to `True`, an alphabetical index of all compounds will be generated.
         ignore_prefix: The `ignore_prefix` tag can be used to specify a prefix (or a list of prefixes) that should be ignored while generating the index headers.
+        compiler_explorer: If the `compiler_explorer` tag is set to `True`, the \ce options in the \snippet, \include, \code and \example commands are available.
+        compiler_explorer_path: The `compiler_explorer_path` tag can be used to specify one or more directories that contain .json files for the "client state"
         generate_html: If the `generate_html` tag is set to `True`, Doxygen will generate HTML output The default value is: `True`.
         html_output: The `html_output` tag is used to specify where the HTML docs will be put.
         html_file_extension: The `html_file_extension` tag can be used to specify the file extension for each generated HTML page (for example: .htm, .php, .asp).
@@ -1165,6 +1173,8 @@ def doxygen(
         dia_path: You can include diagrams made with dia in Doxygen documentation.
         diafile_dirs: The `diafile_dirs` tag can be used to specify one or more directories that contain dia files that are included in the documentation (see the \\diafile command).
         plantuml_jar_path: When using PlantUML, the `plantuml_jar_path` tag should be used to specify the path where java can find the plantuml.jar file or to the filename of jar file to be used.
+        plantuml_java_path: When using PlantUML, the `plantuml_java_path` tag can be used to specify the java executable that is used to run the jar file given via `PLANTUML_JAR_PATH`.
+        plantuml_tool: The `plantuml_tool` tag can be used to specify a PlantUML executable that is run instead of the jar file given via `plantuml_jar_path`.
         plantuml_cfg_file: When using PlantUML, the `plantuml_cfg_file` tag can be used to specify a configuration file for PlantUML.
         plantuml_include_path: When using PlantUML, the specified paths are searched for files specified by the !include statement in a PlantUML block.
         plantumlfile_dirs: The plantumlfile_dirs tag can be used to specify one or more directories that contain PlantUml files that are included in the documentation (see the \\plantumlfile command).
@@ -1234,6 +1244,7 @@ def doxygen(
     _add_generic_configuration(configurations, "SUBGROUPING", subgrouping)
     _add_generic_configuration(configurations, "INLINE_GROUPED_CLASSES", inline_grouped_classes)
     _add_generic_configuration(configurations, "INLINE_SIMPLE_STRUCTS", inline_simple_structs)
+    _add_generic_configuration(configurations, "TAGLESS_NAMESTYLE", tagless_namestyle)
     _add_generic_configuration(configurations, "TYPEDEF_HIDES_STRUCT", typedef_hides_struct)
     _add_generic_configuration(configurations, "LOOKUP_CACHE_SIZE", lookup_cache_size)
     _add_generic_configuration(configurations, "NUM_PROC_THREADS", num_proc_threads)
@@ -1329,6 +1340,8 @@ def doxygen(
     _add_generic_configuration(configurations, "CLANG_DATABASE_PATH", clang_database_path)
     _add_generic_configuration(configurations, "ALPHABETICAL_INDEX", alphabetical_index)
     _add_generic_configuration(configurations, "IGNORE_PREFIX", ignore_prefix)
+    _add_generic_configuration(configurations, "COMPILER_EXPLORER", compiler_explorer)
+    _add_generic_configuration(configurations, "COMPILER_EXPLORER_PATH", compiler_explorer_path)
     _add_generic_configuration(configurations, "GENERATE_HTML", generate_html)
     _add_generic_configuration(configurations, "HTML_OUTPUT", html_output)
     _add_generic_configuration(configurations, "HTML_FILE_EXTENSION", html_file_extension)
@@ -1486,6 +1499,8 @@ def doxygen(
     _add_generic_configuration(configurations, "DIA_PATH", dia_path)
     _add_generic_configuration(configurations, "DIAFILE_DIRS", diafile_dirs)
     _add_generic_configuration(configurations, "PLANTUML_JAR_PATH", plantuml_jar_path)
+    _add_generic_configuration(configurations, "PLANTUML_JAVA_PATH", plantuml_java_path)
+    _add_generic_configuration(configurations, "PLANTUML_TOOL", plantuml_tool)
     _add_generic_configuration(configurations, "PLANTUML_CFG_FILE", plantuml_cfg_file)
     _add_generic_configuration(configurations, "PLANTUML_INCLUDE_PATH", plantuml_include_path)
     _add_generic_configuration(configurations, "PLANTUMLFILE_DIRS", plantumlfile_dirs)

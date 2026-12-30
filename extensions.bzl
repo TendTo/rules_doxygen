@@ -283,11 +283,11 @@ def _doxygen_extension_impl(ctx):
             name = attr.name
 
         default_configurations = {
-            "windows": struct(version = "1.18.0", sha256 = "e84f54cfd49ef06b0b16536056dbec0c496323de28abcce53a4269463de35eaf", executable = ""),
-            "mac": struct(version = "1.18.0", sha256 = "36440a181c89f48e56817d85210d55a6e7f4c60ee6d6238370e1f81089d4d3ab", executable = ""),
-            "mac-arm": struct(version = "1.18.0", sha256 = "59f42b0b991766380a6b0a42afca226e0fc172ef4525145eaef044e3a6663259", executable = ""),
-            "linux": struct(version = "1.18.0", sha256 = "14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90", executable = ""),
-            "linux-arm": struct(version = "1.18.0", sha256 = "14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90", executable = ""),
+            "windows": struct(version = "1.19.0", sha256 = "aabee0ff8d34eaf597dcdffb721a5ec11152e3a285c0b59d4d1251c309d40feb", executable = ""),
+            "mac": struct(version = "1.19.0", sha256 = "78d3dc967216067782616bcd97b3714f3da4c977c0afb0fb072717d0d5b31b62", executable = ""),
+            "mac-arm": struct(version = "1.19.0", sha256 = "2cd741aa34eec57b023c7e033cc67f769819499e257376b883f4b4b3c6fc0298", executable = ""),
+            "linux": struct(version = "1.19.0", sha256 = "81b3d53e3bf0d99c809b027f12778bfd5f969d30a2a474d1c1c7e38a33e7eef9", executable = ""),
+            "linux-arm": struct(version = "1.19.0", sha256 = "e08e2727a60dd1c71c8caec4e1fb81d70c1d5fd9010529b1d8d30e4239b0d513", executable = ""),
         }
 
         # Otherwise, add all the configurations (version and sha256) for each platform
@@ -342,7 +342,7 @@ The resulting repository will have the following targets:
 - `@doxygen//:doxygen.bzl`, containing the doxygen macro used to generate the documentation.
 - `@doxygen//:Doxyfile.template`, default Doxyfile template used to generate the Doxyfile.
 
-The extension will create a default configuration for all platforms with the version `1.18.0` of Doxygen.
+The extension will create a default configuration for all platforms with the version `1.19.0` of Doxygen.
 You can override this value with a custom one for each supported platform, i.e. _windows_, _mac_, _mac-arm_, _linux_ and _linux-arm_.
 
 ```bzl
