@@ -1,15 +1,19 @@
 load("@doxygen//:doxygen.bzl", "doxygen")
 
-# WARNINING: this assume the existence of a repository @graphviz exposing the target :executable
 doxygen(
     name = "doxygen",
     srcs = glob([
         "*.h",
         "*.cpp",
-        "*.sh",
     ]),
-    dot_executable = "@graphviz//:executable",
+    dot_image_format = "svg",  # The graphviz module cannot produce png images
+    dot_path = "$(execpath @graphviz//:dot)",
     have_dot = True,
     project_brief = "Example project for doxygen",
     project_name = "graphviz",
+    # The graphviz module does not support windows
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
 )

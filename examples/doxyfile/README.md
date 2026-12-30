@@ -14,7 +14,6 @@ Keep in mind that the file will undergo the same template processing as the defa
 Namely, the following expressions will be replaced:
 
 - `# {{INPUT}}`: Subpackage directory in the sandbox.
-- `# {{DOT_PATH}}`: Indicate to doxygen the location of the `dot_executable`
 - `# {{ADDITIONAL PARAMETERS}}`: Additional parameters given in the `configurations` attribute.
 - `# {{OUTPUT DIRECTORY}}`: The directory provided in the `outs` attribute.
 - `{{OUTDIR}}`: The output directory where the generated documentation will be placed.

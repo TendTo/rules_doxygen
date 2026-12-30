@@ -123,7 +123,10 @@ def _doxygen_impl(ctx):
         outs.append(output_dir)
         output_group_info |= {out: depset([output_dir])}
 
-    configurations = [_expand_make_variables(conf, ctx, {"OUTDIR": doxyfile.dirname}) for conf in ctx.attr.configurations]
+    configurations = [
+        ctx.expand_location(_expand_make_variables(conf, ctx, {"OUTDIR": doxyfile.dirname}), ctx.attr.config_labels)
+        for conf in ctx.attr.configurations
+    ]
 
     if len(outs) == 0:
         fail("At least one output folder must be specified")
@@ -135,7 +138,6 @@ def _doxygen_impl(ctx):
         output = doxyfile,
         substitutions = {
             "# {{INPUT}}": "INPUT = %s" % " ".join(input_dirs.keys()),
-            "# {{DOT_PATH}}": ("DOT_PATH = %s" % ctx.executable.dot_executable.dirname) if ctx.executable.dot_executable else "",
             "# {{ADDITIONAL PARAMETERS}}": "\n".join(configurations),
             "# {{OUTPUT DIRECTORY}}": "OUTPUT_DIRECTORY = %s" % doxyfile.dirname,
             "{{OUTDIR}}": "%s" % doxyfile.dirname,
@@ -158,7 +160,7 @@ def _doxygen_impl(ctx):
         mnemonic = "DoxygenBuild",
         progress_message = "Building doxygen documentation for rule '%s'" % ctx.label.name,
         use_default_shell_env = ctx.attr.use_default_shell_env,
-        tools = ctx.files.tools,
+        tools = ctx.files.tools + ctx.files.config_labels,
         env = env,
     )
 
@@ -249,6 +251,37 @@ doxygen(
 ```
 
 See [`examples/dependencies`](/examples/dependencies/) for an example.
+
+### Using the rule without the macro
+
+This is **not advised**: the [`doxygen`](#doxygen) macro offers a parameter for each doxygen option and takes care of the steps below.
+
+If you use the rule directly, all doxygen options must be written in the `configurations` attribute.
+Moreover, each label that appears in a `$(execpath <label>)` must also be listed in `config_labels`, unless it is already in `srcs` or `tools`.
+Otherwise, Bazel will not be able to find the file and the build will fail.
+
+```bzl
+# BUILD.bazel
+load("@doxygen//:doxygen.bzl", "default_doxygen_rule")
+
+default_doxygen_rule(
+    name = "doxygen",
+    srcs = glob([
+        "*.h",
+        "*.cpp",
+    ]),
+    config_labels = [
+        "footer.html",
+        "@graphviz//:dot",
+    ],
+    configurations = [
+        "PROJECT_NAME = example",
+        "HTML_FOOTER = $(execpath footer.html)",
+        "HAVE_DOT = YES",
+        "DOT_PATH = $(execpath @graphviz//:dot)",
+    ],
+)
+```
 """,
         implementation = _doxygen_impl,
         attrs = {
@@ -263,7 +296,6 @@ See [`examples/dependencies`](/examples/dependencies/) for an example.
                 doc = """Template file to use to generate the Doxyfile. You can provide your own or use the default one.
 The following substitutions are available:
 - `# {{INPUT}}`: Subpackage directory in the sandbox.
-- `# {{DOT_PATH}}`: Indicate to doxygen the location of the `dot_executable`
 - `# {{ADDITIONAL PARAMETERS}}`: Additional parameters given in the `configurations` attribute.
 - `# {{OUTPUT DIRECTORY}}`: The directory provided in the `outs` attribute.
 """,
@@ -272,11 +304,10 @@ The following substitutions are available:
                 default = False,
                 doc = "Whether to use the default shell environment when running doxygen.",
             ),
-            "dot_executable": attr.label(
-                executable = True,
+            "config_labels": attr.label_list(
+                allow_files = True,
                 cfg = "exec",
-                allow_single_file = True,
-                doc = "dot executable to use. Must refer to an executable file.",
+                doc = "List of targets referenced in the `configurations` attribute with `$(execpath <label>)`. They will be built and made available to doxygen, but not documented. The `doxygen` macro fills this list automatically.",
             ),
             "tools": attr.label_list(
                 allow_files = True,
@@ -314,6 +345,31 @@ def _add_generic_configuration(configurations, name, value):
             return
         value = '"%s"' % '" "'.join(value)
     configurations.append("%s = %s" % (name, value))
+
+def _collect_config_labels(configurations, declared):
+    """Collect the labels used in the configurations, such as `$(execpath <label>)`.
+
+    Args:
+        configurations: List of doxygen configurations.
+        declared: Attributes containing the labels the rule already depends on, which will be skipped.
+
+    Returns:
+        List of labels, without duplicates.
+    """
+    skip = {
+        native.package_relative_label(label): None
+        for labels in declared
+        if type(labels) == type([])  # It is not possible to look inside a select
+        for label in labels
+    }
+    found = {}
+    for configuration in configurations:
+        for function in ["execpath", "execpaths", "location", "locations"]:
+            for part in configuration.split("$(%s " % function)[1:]:
+                label = native.package_relative_label(part.split(")")[0].strip())
+                if label not in skip:
+                    found[label] = None
+    return found.keys()
 
 def doxygen(
         name,
@@ -701,6 +757,43 @@ def doxygen(
     You can add your own substitutions by adding a rule that returns a TemplateVariableInfo provider in the `toolchains` attribute of the `doxygen` rule.
     See [this example](../examples/substitutions/) for more details.
 
+    ### Using labels in the configurations
+
+    Any configuration can refer to the file produced by a target with `$(execpath <label>)`, or `$(execpaths <label>)` if there is more than one.
+    The target will be built, if necessary, and made available to doxygen.
+
+    ```bzl
+    doxygen(
+        name = "doxygen",
+        srcs = glob(["*.h"]),
+        html_extra_stylesheet = ["$(execpath :my_generated_css)"],
+        html_footer = "$(execpath footer.html)",
+    )
+    ```
+
+    A `select` cannot be used inside `$(execpath <label>)`. To choose between multiple targets, use an `alias`:
+
+    ```bzl
+    alias(
+        name = "dot",
+        actual = select({
+            "@platforms//os:linux": "@graphviz//:dot",
+            "@platforms//os:macos": "//tools:dot_macos",
+        }),
+    )
+
+    doxygen(
+        name = "doxygen",
+        srcs = glob(["*.h"]),
+        dot_path = "$(execpath :dot)",
+        have_dot = True,
+    )
+    ```
+
+    > [!WARNING]
+    > Bazel provides relative paths, and doxygen supports a relative `dot_path` only from version `1.19.0` onwards (see [doxygen#12368](https://github.com/doxygen/doxygen/issues/12368)).
+    > Even then, `1.19.0` only finds `dot` if the path is a single folder (e.g., `bin`), not a nested one like those produced by `$(execpath <label>)`.
+
     ### Differences between `srcs` and `deps`
 
     The `srcs` and `deps` attributes work differently and are not interchangeable.
@@ -850,7 +943,8 @@ def doxygen(
             Transitive dependencies are also taken into account.
             Since we are only considering the source files and not the outputs, these targets **will not** be built.
         executable: Label of the doxygen executable.
-        dot_executable: Label of the doxygen executable. Make sure it is also added to the `srcs` of the macro
+        dot_executable: **Deprecated**: use `dot_path = "$(execpath <label>)"` instead.
+            Label of the dot executable. Ignored if `dot_path` is also set. It cannot be a `select`: use an `alias` to choose between multiple targets.
         configurations: List of additional configuration parameters to pass to Doxygen.
         doxyfile_prefix: Prefix to add to the Doxyfile path.
         doxyfile_template: The template file to use to generate the Doxyfile.
@@ -1169,6 +1263,7 @@ def doxygen(
         dot_image_format: The `dot_image_format` tag can be used to set the image format of the images generated by dot.
         interactive_svg: If `dot_image_format` is set to svg, then this option can be set to `True` to enable generation of interactive SVG images that allow zooming and panning.
         dot_path: The `dot_path` tag can be used to specify the path where the dot tool can be found.
+            Relative paths require doxygen `1.19.0` or later, with some limitations (see [doxygen#12368](https://github.com/doxygen/doxygen/issues/12368)).
         dotfile_dirs: The `dotfile_dirs` tag can be used to specify one or more directories that contain dot files that are included in the documentation (see the \\dotfile command).
         dia_path: You can include diagrams made with dia in Doxygen documentation.
         diafile_dirs: The `diafile_dirs` tag can be used to specify one or more directories that contain dia files that are included in the documentation (see the \\diafile command).
@@ -1494,6 +1589,10 @@ def doxygen(
     _add_generic_configuration(configurations, "DIR_GRAPH_MAX_DEPTH", dir_graph_max_depth)
     _add_generic_configuration(configurations, "DOT_IMAGE_FORMAT", dot_image_format)
     _add_generic_configuration(configurations, "INTERACTIVE_SVG", interactive_svg)
+    if dot_executable and not dot_path:  # Deprecated, kept for backward compatibility
+        if type(dot_executable) == "select":
+            fail("dot_executable cannot be a select. Use an alias target to choose between multiple executables")
+        dot_path = "$(execpath %s)" % dot_executable
     _add_generic_configuration(configurations, "DOT_PATH", dot_path)
     _add_generic_configuration(configurations, "DOTFILE_DIRS", dotfile_dirs)
     _add_generic_configuration(configurations, "DIA_PATH", dia_path)
@@ -1517,6 +1616,10 @@ def doxygen(
     _add_generic_configuration(configurations, "MSCGEN_TOOL", mscgen_tool)
     _add_generic_configuration(configurations, "MSCFILE_DIRS", mscfile_dirs)
 
+    config_labels = _collect_config_labels(configurations, [srcs, tools])
+    if config_labels:
+        kwargs["config_labels"] = config_labels
+
     if doxyfile_template:
         kwargs["doxyfile_template"] = doxyfile_template
 
@@ -1529,7 +1632,6 @@ def doxygen(
         configurations = configurations,
         doxygen_extra_args = doxygen_extra_args,
         executable = executable,
-        dot_executable = dot_executable,
         env = env,
         use_default_shell_env = use_default_shell_env,
         tools = tools,

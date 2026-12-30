@@ -11,10 +11,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dependabot support for python and bazel dependencies.
   Some modules in `examples` are excluded for as long as we want to support bazel `7.0.0`.
+- Support for `$(execpath <label>)` in all the doxygen configurations
 
 ## Changed
 
+- The `dot_executable` parameter of the `doxygen` macro is now built and made available to doxygen automatically, without adding it to the `srcs`
+- <span style="color: darkorange;">**BREAKING**</span> The `dot_executable` parameter of the `doxygen` macro no longer accepts a `select`. Use an `alias` instead
 - Documentation now suggests specifying `dev_dependency = True` in `use_extension` to avoid transitive dependency errors.
+
+## Deprecated
+
+- `dot_executable` parameter of the `doxygen` macro. Use `dot_path = "$(execpath <label>)"` instead
+
+## Removed
+
+- <span style="color: darkorange;">**BREAKING**</span> `dot_executable` attribute of the rules created by `doxygen_rule_factory`, including `default_doxygen_rule`. Use `configurations` and `config_labels` instead
+- <span style="color: darkorange;">**BREAKING**</span> `# {{DOT_PATH}}` substitution in the Doxyfile template. The value is now part of `# {{ADDITIONAL PARAMETERS}}`
 
 ## [2.7.0]
 
