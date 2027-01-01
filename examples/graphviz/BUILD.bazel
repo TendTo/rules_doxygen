@@ -6,7 +6,6 @@ doxygen(
     srcs = glob([
         "*.h",
         "*.cpp",
-        "*.sh",
     ]),
     dot_executable = "@graphviz//:executable",
     have_dot = True,

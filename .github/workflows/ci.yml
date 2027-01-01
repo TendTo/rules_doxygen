@@ -48,6 +48,7 @@ jobs:
             substitutions,
             dependencies,
             executable,
+            graphviz,
           ]
         exclude:
           # In substitution example we use `string_keyed_label_dict`, which is not supported in bazel 7.0.0
@@ -64,6 +65,13 @@ jobs:
             subdir: executable
           - bazel: 7.0.0
             subdir: plantuml
+          # The graphviz module requires bazel 8.0.0 or later and only supports linux
+          - bazel: 7.0.0
+            subdir: graphviz
+          - os: windows-latest
+            subdir: graphviz
+          - os: macos-latest
+            subdir: graphviz
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -72,6 +80,13 @@ jobs:
         working-directory: examples
         run: echo "${{ matrix.bazel }}" > .bazelversion
         shell: bash
+      - name: Enable graphviz if bazel version is high enough
+        uses: richardrigutins/replace-in-files@v3
+        if: matrix.bazel != '7.0.0'
+        with:
+          search-text: '# bazel_dep(name = "graphviz", version = "14.0.0.bcr.3")'
+          replacement-text: bazel_dep(name = "graphviz", version = "14.0.0.bcr.3")
+          files: examples/MODULE.bazel
       - name: Build ${{ matrix.subdir }}
         run: bazel build //${{ matrix.subdir }}:doxygen --action_env=DEFAULT_DOXYGEN_VERSION=$DEFAULT_DOXYGEN_VERSION
         working-directory: examples
@@ -87,6 +102,10 @@ jobs:
           fail: true
       - name: Check doxygen version in produced index.html
         run: grep "Doxygen $DEFAULT_DOXYGEN_VERSION" examples/bazel-bin/${{ matrix.subdir }}/html/index.html
+        shell: bash
+      - name: Check that dot produced the graphs
+        run: ls examples/bazel-bin/graphviz/html/*__graph.svg
+        if: matrix.subdir == 'graphviz'
         shell: bash
 
   test-custom-dependencies:

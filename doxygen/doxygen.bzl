@@ -1014,7 +1014,7 @@ def doxygen(
         clang_database_path: If clang assisted parsing is enabled you can provide the clang parser with the path to the directory containing a file called compile_commands.json.
         alphabetical_index: If the `alphabetical_index` tag is set to `True`, an alphabetical index of all compounds will be generated.
         ignore_prefix: The `ignore_prefix` tag can be used to specify a prefix (or a list of prefixes) that should be ignored while generating the index headers.
-        compiler_explorer: If the `compiler_explorer` tag is set to `True`, the \ce options in the \snippet, \include, \code and \example commands are available.
+        compiler_explorer: If the `compiler_explorer` tag is set to `True`, the \\ce options in the \\snippet, \\include, \\code and \\example commands are available.
         compiler_explorer_path: The `compiler_explorer_path` tag can be used to specify one or more directories that contain .json files for the "client state"
         generate_html: If the `generate_html` tag is set to `True`, Doxygen will generate HTML output The default value is: `True`.
         html_output: The `html_output` tag is used to specify where the HTML docs will be put.
